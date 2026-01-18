@@ -28,47 +28,37 @@ export default function VoxentraScroll() {
   const [imagesLoaded, setImagesLoaded] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [currentFrame, setCurrentFrame] = useState(0);
-  const [isLocked, setIsLocked] = useState(true);
-  
-  const scrollYProgress = useMotionValue(0);
-  const accumulatedScroll = useRef(0);
 
-  /* Handle scroll hijacking */
+  const scrollYProgress = useMotionValue(0);
+
+  /* Handle scroll position tracking */
   useEffect(() => {
     if (!imagesLoaded) return;
 
-const handleWheel = (e: WheelEvent) => {
-  e.preventDefault();
+    const handleScroll = () => {
+      if (!containerRef.current) return;
 
-  // Accumulate scroll delta (positive = scroll down, negative = scroll up)
-  accumulatedScroll.current += e.deltaY;
+      const rect = containerRef.current.getBoundingClientRect();
+      const containerHeight = containerRef.current.offsetHeight;
+      const viewportHeight = window.innerHeight;
 
-  // Calculate progress based on accumulated scroll
-  const scrollPerFrame = 100; // pixels per frame (adjust for sensitivity)
-  const maxScroll = TOTAL_FRAMES * scrollPerFrame;
-  
-  // Clamp accumulated scroll between 0 and maxScroll
-  accumulatedScroll.current = Math.max(0, Math.min(maxScroll, accumulatedScroll.current));
-  
-  const progress = accumulatedScroll.current / maxScroll;
+      // When container is in view, calculate progress
+      const scrollStart = 0;
+      const scrollEnd = containerHeight - viewportHeight;
+      const scrolled = Math.max(0, -rect.top);
 
-  scrollYProgress.set(progress);
+      const progress = scrollEnd > 0 ? Math.min(scrolled / scrollEnd, 1) : 0;
 
-  const frameIndex = Math.min(Math.floor(progress * TOTAL_FRAMES), TOTAL_FRAMES - 1);
-  setCurrentFrame(frameIndex);
+      scrollYProgress.set(progress);
+      const frameIndex = Math.min(Math.floor(progress * TOTAL_FRAMES), TOTAL_FRAMES - 1);
+      setCurrentFrame(frameIndex);
+    };
 
-  // Lock/unlock based on position
-  if (progress >= 1) {
-    setIsLocked(false);
-  } else if (progress < 1) {
-    setIsLocked(true);
-  }
-};
-
-    window.addEventListener("wheel", handleWheel, { passive: false });
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll(); // Initial call
 
     return () => {
-      window.removeEventListener("wheel", handleWheel);
+      window.removeEventListener("scroll", handleScroll);
     };
   }, [imagesLoaded, scrollYProgress]);
 
@@ -80,12 +70,12 @@ const handleWheel = (e: WheelEvent) => {
           const img = new Image();
           const num = String(i + 1).padStart(3, "0");
           img.src = `${FRAME_PATH}${num}.jpg`;
-          
+
           img.onload = () => {
             setLoadingProgress((p) => p + 1);
             resolve(img);
           };
-          
+
           img.onerror = () => {
             console.error('Failed to load:', img.src);
             reject(new Error(`Failed to load ${img.src}`));
@@ -115,7 +105,7 @@ const handleWheel = (e: WheelEvent) => {
 
     const render = () => {
       const img = images[currentFrame];
-      
+
       if (!img) return;
 
       const dpr = window.devicePixelRatio || 1;
@@ -164,7 +154,7 @@ const handleWheel = (e: WheelEvent) => {
       <div className="relative h-screen bg-[#050505] flex items-center justify-center">
         <div className="text-center">
           <div className="mb-6 h-1 w-64 overflow-hidden rounded-full bg-white/10 mx-auto">
-            <div 
+            <div
               className="h-full bg-gradient-to-r from-blue-500 to-violet-500 transition-all duration-300"
               style={{ width: `${(loadingProgress / TOTAL_FRAMES) * 100}%` }}
             />
@@ -178,23 +168,29 @@ const handleWheel = (e: WheelEvent) => {
   }
 
   return (
-    <div ref={containerRef} className="relative h-screen bg-[#050505]">
-      <div className="fixed top-0 left-0 right-0 h-screen w-full overflow-hidden">
+    <div ref={containerRef} className="relative h-[300vh] bg-[#050505]">
+      <div className="fixed top-0 left-0 h-screen w-full overflow-hidden">
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="relative text-center px-4">
-            {textOverlays.map((overlay, i) => (
-              <OverlayItem
-                key={i}
-                overlay={overlay}
-                progress={scrollYProgress}
-              />
-            ))}
+        <div className="pointer-events-none absolute inset-0">
+          {/* Dark overlay for text contrast */}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/50" />
+
+          {/* Text overlays */}
+          <div className="relative h-full flex items-center justify-center">
+            <div className="text-center px-4">
+              {textOverlays.map((overlay, i) => (
+                <OverlayItem
+                  key={i}
+                  overlay={overlay}
+                  progress={scrollYProgress}
+                />
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Frame indicator */}
+        {/* Frame counter */}
         <div className="pointer-events-none absolute bottom-8 right-8 text-white/40 font-mono text-sm">
           Frame {currentFrame + 1} / {TOTAL_FRAMES}
         </div>
@@ -230,10 +226,10 @@ function OverlayItem({
       className="absolute inset-0 flex flex-col items-center justify-center"
       style={{ opacity }}
     >
-      <h2 className="mb-4 text-5xl md:text-6xl font-bold text-white/90">
+      <h2 className="mb-4 text-5xl md:text-6xl font-bold text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
         {overlay.title}
       </h2>
-      <p className="text-lg md:text-xl text-white/60">
+      <p className="text-lg md:text-xl text-white/90 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
         {overlay.subtitle}
       </p>
     </motion.div>
