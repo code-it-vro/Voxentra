@@ -5,6 +5,19 @@
 import "./src/env.js";
 
 /** @type {import("next").NextConfig} */
-const config = {};
+const config = {
+    images: {
+        remotePatterns: [
+            {
+                protocol: 'https',
+                hostname: 'framerusercontent.com',
+            },
+            {
+                protocol: 'https',
+                hostname: '*.framerusercontent.com',
+            }
+        ],
+    },
+};
 
 export default config;

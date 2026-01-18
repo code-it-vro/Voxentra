@@ -1,4 +1,5 @@
 import "~/styles/globals.css";
+import { SmoothScroll } from "~/components/SmoothScroll";
 
 import { type Metadata } from "next";
 import { Geist, Inter } from "next/font/google";
@@ -42,7 +43,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${geist.variable} ${inter.variable}`} suppressHydrationWarning>
       <body className="font-sans">
-        <TRPCReactProvider>{children}</TRPCReactProvider>
+        <SmoothScroll>
+          <TRPCReactProvider>{children}</TRPCReactProvider>
+        </SmoothScroll>
       </body>
     </html>
   );
